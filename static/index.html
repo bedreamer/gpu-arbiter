@@ -1,0 +1,705 @@
+﻿<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>GPU Arbiter · 控制中台</title>
+<link rel="icon" href="data:,"> <!-- 避开 /favicon.ico 404 噪声 -->
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body data-theme="dark">
+<div class="app">
+  <!-- 侧边栏：品牌 / 8 个视图入口（hash 路由由 static/ui.js 驱动）/ 底部一句话 -->
+  <aside class="sidebar">
+    <div class="sidebar__brand">GPU Arbiter</div>
+    <nav class="nav" id="nav" aria-label="视图导航">
+      <a class="nav__item" data-view="overview" href="#/overview">总览</a>
+      <a class="nav__item" data-view="services" href="#/services">服务</a>
+      <a class="nav__item" data-view="queues"   href="#/queues">队列</a>
+      <a class="nav__item" data-view="stats"    href="#/stats">统计</a>
+      <a class="nav__item" data-view="config"   href="#/config">配置</a>
+      <a class="nav__item" data-view="events"   href="#/events">事件</a>
+      <a class="nav__item" data-view="docs" href="#/docs">文档</a>
+      <a class="nav__item" data-view="about" href="#/about">关于</a>
+    </nav>
+    <div class="sidebar__foot"><span id="brand-cats">多类别排队</span></div>
+  </aside>
+
+  <div class="main">
+    <!-- 顶栏：页面标题（随视图变化）+ 全局状态 pill + 主题 / 刷新 -->
+    <header class="topbar">
+      <div class="topbar__title">
+        <h1 id="page-title">总览</h1>
+        <p class="topbar__sub" id="page-sub">—</p>
+      </div>
+      <div class="topbar__right">
+        <span id="access-url" class="pill pill--link" title="点击复制控制台地址">—</span>
+        <span id="live" class="pill pill--off">未连接</span>
+        <span id="uptime" class="pill">uptime —</span>
+        <a class="gh-link" id="link-github" href="https://github.com/bedreamer/gpu-arbiter" target="_blank" rel="noopener noreferrer" title="GitHub 仓库：欢迎 Star 和 Fork">
+          <svg viewBox="0 0 16 16" width="13" height="13" aria-hidden="true" fill="currentColor"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg>
+          <span>Star</span>
+        </a>
+        <a class="gh-link gh-link--fork" id="link-github-fork" href="https://github.com/bedreamer/gpu-arbiter/fork" target="_blank" rel="noopener noreferrer" title="Fork 这个项目，一起改进它">Fork</a>
+        <button id="btn-theme" class="btn btn--ghost" type="button">主题</button>
+        <button id="btn-refresh" class="btn btn--ghost" type="button">刷新</button>
+      </div>
+    </header>
+
+    <main class="content">
+      <!-- ============================== 总览（扁平管理台：状态条 + 双栅 panel + 服务表） ============================== -->
+      <section class="view is-active" id="view-overview" data-view="overview">
+        <section class="stat-strip" aria-label="运行状态">
+          <div class="stat stat--owner">
+            <span class="stat__label">当前占用者</span>
+            <strong id="kpi-owner" class="stat__value">—</strong>
+            <span id="kpi-busy" class="stat__hint">—</span>
+          </div>
+          <div class="stat">
+            <span class="stat__label">队列总长</span>
+            <strong id="kpi-queue" class="stat__value">0</strong>
+            <span id="kpi-queue-hint" class="stat__hint">各类等待之和</span>
+          </div>
+          <div class="stat">
+            <span class="stat__label">空闲显存</span>
+            <strong id="kpi-free" class="stat__value">—</strong>
+            <div class="meter"><div id="meter-free" class="meter__fill"></div></div>
+            <span id="kpi-vram" class="stat__hint">—</span>
+          </div>
+          <div class="stat">
+            <span class="stat__label">在途请求</span>
+            <strong id="kpi-inflight" class="stat__value">0</strong>
+            <span id="kpi-ws" class="stat__hint">ws —</span>
+          </div>
+          <div class="stat">
+            <span class="stat__label">累计调用</span>
+            <strong id="kpi-calls" class="stat__value">0</strong>
+            <span id="kpi-calls-hint" class="stat__hint">—</span>
+          </div>
+          <div class="stat">
+            <span class="stat__label">切换 成功 / 失败</span>
+            <strong id="kpi-switch" class="stat__value">0 / 0</strong>
+            <span id="kpi-cost" class="stat__hint">平均 —</span>
+          </div>
+        </section>
+
+        <section class="ov-grid">
+          <article class="panel panel--chart">
+            <header class="panel__head"><h2>显存曲线</h2><span class="muted" id="chart-legend">最近 3 分钟</span></header>
+            <div class="panel__body"><canvas id="chart" height="190"></canvas></div>
+          </article>
+
+          <article class="panel">
+            <header class="panel__head"><h2>控制</h2><span class="muted">POST /api/switch</span></header>
+            <div class="panel__body">
+              <!-- 切换按钮由 app.js 按 /api/status 的 categories 动态渲染（新增类别自动多一个按钮） -->
+              <div class="actions" id="switch-actions"></div>
+              <label class="field-label">最近一次操作</label>
+              <pre id="action-out" class="mono">—</pre>
+              <div class="row">
+                <button class="btn btn--ghost" id="btn-probe" type="button">立即探活</button>
+                <span id="probe-out" class="mono small muted">—</span>
+              </div>
+            </div>
+          </article>
+        </section>
+
+        <section class="panel" id="card-cats">
+          <header class="panel__head">
+            <h2>服务</h2>
+            <span class="muted" id="categories-hint">—</span>
+            <a class="btn btn--ghost btn--xs" href="#/services">管理服务 →</a>
+          </header>
+          <div id="categories" class="ov-svc"></div>
+        </section>
+      </section>
+
+      <!-- ============================== 服务（管理中台：4 个 panel） ============================== -->
+      <section class="view" id="view-services" data-view="services">
+        <section class="panel">
+          <header class="panel__head">
+            <h2>服务</h2><span class="muted" id="svc-hint">—</span>
+            <button class="btn btn--primary btn--xs" id="btn-add-service" type="button">＋ 添加服务</button>
+          </header>
+          <!-- 添加 / 编辑服务向导（inline，由 static/services.js 渲染） -->
+          <div id="svc-wizard" class="svc-wizard" hidden></div>
+          <div class="table-wrap">
+            <table class="tbl svc-table">
+              <thead>
+                <tr><th>服务</th><th>显示名</th><th>后端地址</th><th>端口</th><th>优先级</th><th>需显存</th><th>状态</th><th>操作</th></tr>
+              </thead>
+              <tbody id="svc-rows"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <section class="panel">
+          <header class="panel__head"><h2>后端进程</h2><span class="muted" id="backends-hint">—</span></header>
+          <div class="table-wrap">
+            <table class="tbl">
+              <thead>
+                <tr><th>后端</th><th>地址</th><th>健康</th><th>延迟</th><th>所需空闲</th><th>在途</th><th>模型</th><th>卸载方式</th><th>最近探活</th><th>最后使用</th></tr>
+              </thead>
+              <tbody id="backends"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <section class="panel">
+          <header class="panel__head"><h2>后端服务器地址</h2><span class="muted">保存后立即生效，无需重启</span></header>
+          <form id="backend-form" class="backend-form">
+            <!-- 后端地址表由 tables.js 按 /api/config 的 backends 动态渲染（新增后端自动多一行） -->
+            <div id="backend-fields"></div>
+            <div class="cfg__actions">
+              <button class="btn btn--primary" type="submit">保存后端地址</button>
+              <button class="btn btn--ghost" type="button" id="btn-backend-reload">重新载入</button>
+              <span id="backend-out" class="mono small muted"></span>
+            </div>
+          </form>
+        </section>
+
+        <section class="panel">
+          <header class="panel__head"><h2>访问地址</h2><span class="muted" id="endpoint-hint">—</span></header>
+          <div class="table-wrap">
+            <table class="tbl">
+              <thead><tr><th>用途</th><th>地址</th><th></th></tr></thead>
+              <tbody id="endpoint-rows"><tr><td colspan="3" class="muted">加载中…</td></tr></tbody>
+            </table>
+          </div>
+        </section>
+      </section>
+
+      <!-- ============================== 队列 ============================== -->
+      <section class="view" id="view-queues" data-view="queues">
+        <section class="panel">
+          <header class="panel__head"><h2>队列面板</h2><span class="muted" id="queues-hint">—</span></header>
+          <div class="table-wrap">
+            <table class="tbl">
+              <thead><tr><th>类别</th><th>等待</th><th>最长等待</th><th>最近 10 次批大小</th></tr></thead>
+              <tbody id="queue-rows"><tr><td colspan="4" class="muted">暂无数据</td></tr></tbody>
+            </table>
+          </div>
+        </section>
+
+        <section class="panel">
+          <header class="panel__head"><h2>嗅探日志</h2><span class="muted" id="detect-hint">—</span></header>
+          <div class="table-wrap">
+            <table class="tbl">
+              <thead><tr><th>时间</th><th>prompt_id</th><th>类别</th><th>依据</th></tr></thead>
+              <tbody id="detect-rows"><tr><td colspan="4" class="muted">暂无嗅探记录</td></tr></tbody>
+            </table>
+          </div>
+        </section>
+      </section>
+
+      <!-- ============================== 统计 ============================== -->
+      <section class="view" id="view-stats" data-view="stats">
+        <section class="panel">
+          <header class="panel__head">
+            <h2>调用统计</h2>
+            <span class="muted" id="stats-since">—</span>
+          </header>
+          <div class="table-wrap">
+            <table class="tbl">
+              <thead>
+                <tr><th>类别</th><th>总调用</th><th>成功</th><th>4xx</th><th>5xx</th><th>被拒</th><th>成功率</th><th>平均延迟</th><th>最大</th></tr>
+              </thead>
+              <tbody id="req-stats"><tr><td colspan="9" class="muted">暂无调用</td></tr></tbody>
+            </table>
+          </div>
+        </section>
+
+        <section class="panel">
+          <header class="panel__head">
+            <h2>切换统计</h2>
+            <span class="muted" id="switch-summary">—</span>
+            <button class="btn btn--ghost btn--xs" id="btn-reset-stats" type="button">清零统计</button>
+            <span id="reset-out" class="mono small muted"></span>
+          </header>
+          <div class="table-wrap">
+            <table class="tbl">
+              <thead><tr><th>方向</th><th>成功</th><th>失败</th><th>平均耗时</th></tr></thead>
+              <tbody id="switch-stats"><tr><td colspan="4" class="muted">暂无切换</td></tr></tbody>
+            </table>
+          </div>
+        </section>
+
+        <section class="panel">
+          <header class="panel__head"><h2>切换历史</h2><span class="muted">最近 20 次</span></header>
+          <div class="table-wrap">
+            <table class="tbl">
+              <thead><tr><th>时间</th><th>方向</th><th>类型</th><th>耗时</th><th>结果</th></tr></thead>
+              <tbody id="history"><tr><td colspan="5" class="muted">暂无记录</td></tr></tbody>
+            </table>
+          </div>
+        </section>
+      </section>
+
+      <!-- ============================== 配置（表格化表单） ============================== -->
+      <section class="view" id="view-config" data-view="config">
+        <section class="panel">
+          <header class="panel__head">
+            <h2>参数</h2>
+            <span class="muted">保存后立即生效（PUT /api/config）</span>
+          </header>
+          <form id="cfg-form" class="cfg-form">
+            <fieldset class="cfg-set">
+              <legend>类别参数</legend>
+              <!-- 类别参数行由 tables.js 按 /api/config 的 categories 动态渲染（新增类别自动多一行） -->
+              <div class="table-wrap">
+                <table class="tbl cfg-table">
+                  <thead>
+                    <tr>
+                      <th>类别</th><th>所需空闲显存 (MiB)</th><th>并发上限</th><th>队列上限</th><th>优先级</th><th>空闲卸载 (s)</th>
+                    </tr>
+                  </thead>
+                  <tbody id="cfg-cats"></tbody>
+                </table>
+              </div>
+            </fieldset>
+
+            <fieldset class="cfg-set">
+              <legend>调度与超时</legend>
+              <div class="table-wrap">
+                <table class="tbl cfg-table">
+                  <thead><tr><th>参数</th><th>值</th></tr></thead>
+                  <tbody>
+                    <tr>
+                      <th scope="row">攒批阈值 batch_min</th>
+                      <td><input name="batch_min" type="number" min="1" step="1"></td>
+                    </tr>
+                    <tr>
+                      <th scope="row">攒批窗口 batch_window_s (s)</th>
+                      <td><input name="batch_window_s" type="number" min="0" step="1"></td>
+                    </tr>
+                    <tr>
+                      <th scope="row">切换冷却 cooldown_s (s)</th>
+                      <td><input name="cooldown_s" type="number" min="0" step="1"></td>
+                    </tr>
+                    <tr>
+                      <th scope="row">防饿死 starvation_s (s)</th>
+                      <td><input name="starvation_s" type="number" min="0" step="1"></td>
+                    </tr>
+                    <tr>
+                      <th scope="row">排队上限 queue_timeout_s (s)</th>
+                      <td><input name="queue" type="number" min="1" step="1"></td>
+                    </tr>
+                    <tr>
+                      <th scope="row">排空上限 drain_timeout_s (s)</th>
+                      <td><input name="drain" type="number" min="1" step="1"></td>
+                    </tr>
+                    <tr>
+                      <th scope="row">等显存上限 vram_timeout_s (s)</th>
+                      <td><input name="vram" type="number" min="1" step="1"></td>
+                    </tr>
+                    <tr>
+                      <th scope="row">探活上限 probe_timeout_s (s)</th>
+                      <td><input name="probe" type="number" min="1" step="1"></td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </fieldset>
+
+            <fieldset class="cfg-set" id="cfg-au-set">
+              <legend>自动卸载显存 auto_unload</legend>
+              <!-- 全局 4 开关（name 与 data-au="global" 是 app.js 的取值/联动锚点） -->
+              <div class="table-wrap">
+                <table class="tbl cfg-table">
+                  <thead><tr><th>全局开关</th><th>说明</th><th>启用</th></tr></thead>
+                  <tbody>
+                    <tr>
+                      <th scope="row">总开关 enabled</th>
+                      <td class="muted small">关掉后所有场景都不自动卸载（类别覆盖仍保留但不生效）；手动卸载不受影响</td>
+                      <td><label class="au-check"><input type="checkbox" name="au_enabled" data-au="global" aria-label="总开关 enabled"></label></td>
+                    </tr>
+                    <tr>
+                      <th scope="row">跨后端切换 switch_cross</th>
+                      <td class="muted small">切到别的后端时先卸载其他后端进程</td>
+                      <td><label class="au-check"><input type="checkbox" name="au_switch_cross" data-au="global" aria-label="跨后端切换 switch_cross"></label></td>
+                    </tr>
+                    <tr>
+                      <th scope="row">同后端换类 switch_same</th>
+                      <td class="muted small">同后端换类时先 free() 释放显存</td>
+                      <td><label class="au-check"><input type="checkbox" name="au_switch_same" data-au="global" aria-label="同后端换类 switch_same"></label></td>
+                    </tr>
+                    <tr>
+                      <th scope="row">空闲卸载 idle</th>
+                      <td class="muted small">配合各类别 idle_unload_s 生效（0=关闭）</td>
+                      <td><label class="au-check"><input type="checkbox" name="au_idle" data-au="global" aria-label="空闲卸载 idle"></label></td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+
+              <!-- 每类别覆盖行由 tables.js 按 /api/config 的 categories 动态渲染（新增类别自动多一行） -->
+              <div class="table-wrap">
+                <table class="tbl cfg-table">
+                  <thead>
+                    <tr><th>类别</th><th>跨后端切换 switch_cross</th><th>同后端换类 switch_same</th><th>空闲卸载 idle</th></tr>
+                  </thead>
+                  <tbody id="cfg-au-cats"></tbody>
+                </table>
+              </div>
+
+              <p class="au-note small muted" id="au-note">带「继承」的格子跟随上方全局开关；改动任一格即写入该类别覆盖。</p>
+            </fieldset>
+
+            <div class="cfg__actions">
+              <button class="btn btn--primary" type="submit">保存参数</button>
+              <button class="btn btn--ghost" type="reset">重置</button>
+              <span id="cfg-out" class="mono small muted"></span>
+            </div>
+          </form>
+        </section>
+      </section>
+
+      <!-- ============================== 事件 ============================== -->
+      <section class="view" id="view-events" data-view="events">
+        <section class="panel">
+          <header class="panel__head">
+            <h2>事件流</h2>
+            <button class="btn btn--ghost btn--xs" id="btn-clear" type="button">清空</button>
+          </header>
+          <!-- 表头放 #log 外面：logLine 用 innerHTML += 写，清空按钮会把 #log 内部整个清掉 -->
+          <div class="log__head" aria-hidden="true"><span>时间</span><span>类型</span><span>内容</span></div>
+          <div id="log" class="log"></div>
+        </section>
+      </section>
+
+      <!-- ============================== 文档（功能简介 + 示意图 + 接入指南） ============================== -->
+      <section class="view" id="view-docs" data-view="docs">
+        <!-- ---- panel 1：GPU Arbiter 是什么 ---- -->
+        <section class="panel">
+          <header class="panel__head">
+            <h2>GPU Arbiter 是什么</h2>
+            <span class="muted">单卡显存互斥控制中台 · 两分钟看懂</span>
+          </header>
+          <div class="doc">
+            <p>GPU Arbiter 是「<b>单卡显存互斥控制中台</b>」：让多个 GPU 服务（LLM、ComfyUI 出图 / 视频 / 语音、Tela、MusicGen…）共用<b>一块</b>显卡 —— 谁有请求谁持有显存，另一方自动卸载。</p>
+
+            <h3>它解决什么问题</h3>
+            <p>显存只有 16 GB，多个服务同时常驻会 OOM；手工切来切去又慢又容易打断正在生成的任务。GPU Arbiter 把「切谁、什么时候切、切之前要不要等」变成自动的：客户端不改代码，只改 <code>base_url</code>。</p>
+
+            <h3>核心概念</h3>
+            <ul>
+              <li><b>服务（类别）</b>：每个服务有一个独立的<b>代理口</b>（<code>18080</code> / <code>18088</code> / <code>18081</code> / <code>18082</code> / <code>18083</code> / <code>18084</code>…）；客户端只改 <code>base_url</code> 指向它。</li>
+              <li><b>占用者（owner）</b>：同一时刻只有一个服务持有 GPU（不变式 <code>owner_backend == categories[owner].backend</code>）。</li>
+              <li><b>切换</b>：跨后端 = 卸载对方进程（20–90 s）；同后端换类 = 只 <code>free()</code> 释放显存（5–15 s）。</li>
+              <li><b>自动卸载</b>：<code>auto_unload</code> 开关组（<code>enabled</code> 总闸 / <code>switch_cross</code> 跨后端切换 / <code>switch_same</code> 同后端换类 / <code>idle</code> 空闲卸载）+ 每类别 <code>idle_unload_s</code>。</li>
+            </ul>
+
+            <h3>关键特性</h3>
+            <ul>
+              <li><b>排队与批处理</b>：<code>max_inflight</code> / <code>max_queue</code> / <code>batch_min</code> / <code>cooldown_s</code> / <code>starvation_s</code>。</li>
+              <li><b>探活与健康对账</b>：读 <code>/health</code> 的 <code>loaded</code>，谁真占着显存就以它为准。</li>
+              <li><b>判忙</b>：<code>busy_fields</code> 指定后端忙 / 闲的字段（例如 <code>queue_running,queue_pending</code>）。</li>
+              <li><b>忙时保护</b>：409 重试、在途 drain，不打断正在跑的任务。</li>
+              <li><b>可观测</b>：总览 KPI / 显存曲线 / 队列 / 嗅探 / 统计 / SSE 事件流。</li>
+              <li><b>接入新服务零代码</b>：只要 <code>/health</code> + <code>/unload</code>，在控制台「添加服务」选模板即可。</li>
+            </ul>
+
+            <p class="muted">一句话的接入方式：把客户端的 <code>base_url</code> 指向对应类别的<b>代理口</b>即可（详见本页最后一个 panel 的对照表）。</p>
+          </div>
+        </section>
+
+        <!-- ---- panel 2：它是怎么工作的（3 张内联 SVG 示意图） ---- -->
+        <section class="panel">
+          <header class="panel__head">
+            <h2>它是怎么工作的</h2>
+            <span class="muted">架构总览 · 一次跨后端切换 · 占用者状态机</span>
+          </header>
+          <div class="doc">
+            <!-- 图 1 · 架构总览：客户端 → 代理口 → 调度 → 后端 → GPU -->
+            <figure class="doc__figure">
+              <svg class="doc__svg" viewBox="0 0 960 340" role="img" aria-label="架构总览：客户端经 6 个代理口进入 GPU Arbiter，判定类别、排队、调度切换后转发给后端服务，后端共用一块 GPU">
+                <defs>
+                  <marker id="doc-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+                    <path d="M0,0 L10,5 L0,10 z" fill="var(--text-dim)"></path>
+                  </marker>
+                </defs>
+
+                <!-- 左：客户端 -->
+                <text x="100" y="20" text-anchor="middle" fill="var(--text-dim)" font-size="12">客户端</text>
+                <g fill="var(--surface-2)" stroke="var(--border-strong)">
+                  <rect x="10" y="30" width="180" height="40" rx="8"></rect>
+                  <rect x="10" y="82" width="180" height="40" rx="8"></rect>
+                  <rect x="10" y="134" width="180" height="40" rx="8"></rect>
+                  <rect x="10" y="186" width="180" height="40" rx="8"></rect>
+                </g>
+                <g fill="var(--text)" font-size="12" text-anchor="middle">
+                  <text x="100" y="55">OpenAI SDK / Claude Code</text>
+                  <text x="100" y="107">ComfyUI 客户端</text>
+                  <text x="100" y="159">视频 / TTS / 音乐 客户端</text>
+                  <text x="100" y="211">Tela 视频客户端</text>
+                </g>
+
+                <!-- 客户端 → 代理口 -->
+                <g fill="none" stroke="var(--text-dim)" stroke-width="1.5" marker-end="url(#doc-arrow)">
+                  <path d="M194,50 L244,50"></path>
+                  <path d="M194,102 L244,102"></path>
+                  <path d="M194,154 L244,154"></path>
+                  <path d="M194,206 L244,206"></path>
+                </g>
+
+                <!-- 中：GPU Arbiter -->
+                <rect x="250" y="26" width="390" height="226" rx="10" fill="var(--surface-2)" stroke="var(--border-strong)"></rect>
+                <text x="445" y="48" text-anchor="middle" fill="var(--text)" font-size="14" font-weight="600">GPU Arbiter</text>
+                <g fill="var(--surface)" stroke="var(--accent)">
+                  <rect x="264" y="60" width="110" height="30" rx="6"></rect>
+                  <rect x="384" y="60" width="110" height="30" rx="6"></rect>
+                  <rect x="504" y="60" width="110" height="30" rx="6"></rect>
+                  <rect x="264" y="96" width="110" height="30" rx="6"></rect>
+                  <rect x="384" y="96" width="110" height="30" rx="6"></rect>
+                  <rect x="504" y="96" width="110" height="30" rx="6"></rect>
+                </g>
+                <g fill="var(--accent)" font-size="12" text-anchor="middle">
+                  <text x="319" y="80">llm :18080</text>
+                  <text x="439" y="80">image :18088</text>
+                  <text x="559" y="80">video :18081</text>
+                  <text x="319" y="116">audio :18082</text>
+                  <text x="439" y="116">music :18083</text>
+                  <text x="559" y="116">tela :18084</text>
+                </g>
+                <rect x="264" y="142" width="362" height="32" rx="8" fill="var(--accent-soft)" stroke="var(--accent)"></rect>
+                <text x="445" y="162" text-anchor="middle" fill="var(--text)" font-size="13">判定类别 → 排队 → 调度 / 切换 → 转发</text>
+                <rect x="345" y="188" width="200" height="28" rx="14" fill="var(--accent-soft)" stroke="var(--accent)"></rect>
+                <text x="445" y="206" text-anchor="middle" fill="var(--accent)" font-size="12">owner = llm（唯一占用者）</text>
+                <text x="445" y="238" text-anchor="middle" fill="var(--text-dim)" font-size="11">owner_backend == categories[owner].backend</text>
+
+                <!-- 代理口 → 后端 -->
+                <g fill="none" stroke="var(--text-dim)" stroke-width="1.5" marker-end="url(#doc-arrow)">
+                  <path d="M644,50 L754,50"></path>
+                  <path d="M644,102 L754,102"></path>
+                  <path d="M644,154 L754,154"></path>
+                  <path d="M644,206 L754,206"></path>
+                </g>
+
+                <!-- 右：后端服务 -->
+                <text x="855" y="20" text-anchor="middle" fill="var(--text-dim)" font-size="12">后端服务</text>
+                <g fill="var(--surface-2)" stroke="var(--border-strong)">
+                  <rect x="760" y="30" width="190" height="40" rx="8"></rect>
+                  <rect x="760" y="82" width="190" height="40" rx="8"></rect>
+                  <rect x="760" y="134" width="190" height="40" rx="8"></rect>
+                  <rect x="760" y="186" width="190" height="40" rx="8"></rect>
+                </g>
+                <g fill="var(--text)" font-size="12" text-anchor="middle">
+                  <text x="855" y="55">Strata（LLM）</text>
+                  <text x="855" y="107">ComfyUI</text>
+                  <text x="855" y="159">Tela</text>
+                  <text x="855" y="211">MusicGen</text>
+                </g>
+
+                <!-- 下：一块 GPU -->
+                <g fill="none" stroke="var(--text-dim)" stroke-width="1.5" marker-end="url(#doc-arrow)">
+                  <path d="M445,254 L445,276"></path>
+                  <path d="M855,230 L855,276"></path>
+                </g>
+                <rect x="250" y="280" width="700" height="42" rx="8" fill="var(--surface-2)" stroke="var(--accent)"></rect>
+                <text x="600" y="306" text-anchor="middle" fill="var(--text)" font-size="13">一块 GPU（16 GB 显存）· 同一时刻只有一个占用者</text>
+              </svg>
+              <figcaption class="doc__figcap">图 1 · 架构总览：客户端 → 代理口 → 调度 → 后端 → GPU</figcaption>
+            </figure>
+
+            <!-- 图 2 · 一次跨后端切换（7 步） -->
+            <figure class="doc__figure">
+              <svg class="doc__svg" viewBox="0 0 960 260" role="img" aria-label="一次跨后端切换的 7 步：请求到达代理口、判定类别、排队等 owner 让出、drain 在途归零、卸载对方、等显存、探活后转发请求">
+                <g fill="var(--surface-2)" stroke="var(--border-strong)">
+                  <rect x="30" y="50" width="200" height="64" rx="10"></rect>
+                  <rect x="260" y="50" width="200" height="64" rx="10"></rect>
+                  <rect x="490" y="50" width="200" height="64" rx="10"></rect>
+                  <rect x="720" y="50" width="200" height="64" rx="10"></rect>
+                  <rect x="145" y="160" width="200" height="64" rx="10"></rect>
+                  <rect x="375" y="160" width="200" height="64" rx="10"></rect>
+                  <rect x="605" y="160" width="200" height="64" rx="10"></rect>
+                </g>
+                <g fill="var(--text)" font-size="13" text-anchor="middle">
+                  <text x="130" y="76">① 请求到达代理口</text>
+                  <text x="360" y="76">② 判定类别</text>
+                  <text x="590" y="76">③ 排队等 owner 让出</text>
+                  <text x="820" y="76">④ drain 在途归零</text>
+                  <text x="245" y="186">⑤ 卸载对方</text>
+                  <text x="475" y="186">⑥ 等显存</text>
+                  <text x="705" y="186">⑦ 探活 → 转发请求</text>
+                </g>
+                <g fill="var(--text-dim)" font-size="11" text-anchor="middle">
+                  <text x="130" y="96">客户端只改 base_url</text>
+                  <text x="360" y="96">端口 / 嗅探 / 粘性 → llm</text>
+                  <text x="590" y="96">max_inflight / max_queue</text>
+                  <text x="820" y="96">等在途请求跑完</text>
+                  <text x="245" y="206">cross → POST /unload · same → POST /free</text>
+                  <text x="475" y="206">free ≥ need_free_mib</text>
+                  <text x="705" y="206">GET /health 通过后转发</text>
+                </g>
+                <g fill="none" stroke="var(--text-dim)" stroke-width="1.5" marker-end="url(#doc-arrow)">
+                  <path d="M232,82 L256,82"></path>
+                  <path d="M462,82 L486,82"></path>
+                  <path d="M692,82 L716,82"></path>
+                  <path d="M820,116 L820,140 L245,140 L245,156"></path>
+                  <path d="M347,192 L371,192"></path>
+                  <path d="M577,192 L601,192"></path>
+                </g>
+              </svg>
+              <figcaption class="doc__figcap">图 2 · 一次跨后端切换（7 步）：从请求到达代理口，到探活通过后转发给后端</figcaption>
+            </figure>
+
+            <!-- 图 3 · 占用者状态机 -->
+            <figure class="doc__figure">
+              <svg class="doc__svg" viewBox="0 0 960 300" role="img" aria-label="占用者状态机：空闲、服务中、排空、释放、等显存、探活六个状态，探活通过回到服务中，空闲超时从服务中回到空闲">
+                <g fill="var(--surface-2)" stroke="var(--border-strong)">
+                  <rect x="60" y="42" width="180" height="56" rx="10"></rect>
+                  <rect x="390" y="42" width="180" height="56" rx="10"></rect>
+                  <rect x="720" y="42" width="180" height="56" rx="10"></rect>
+                  <rect x="720" y="192" width="180" height="56" rx="10"></rect>
+                  <rect x="390" y="192" width="180" height="56" rx="10"></rect>
+                  <rect x="60" y="192" width="180" height="56" rx="10"></rect>
+                </g>
+                <g fill="var(--text)" font-size="13" text-anchor="middle">
+                  <text x="150" y="64">空闲 Idle</text>
+                  <text x="480" y="64">服务中 Serving</text>
+                  <text x="810" y="64">排空 Draining</text>
+                  <text x="810" y="214">释放 Releasing</text>
+                  <text x="480" y="214">等显存 WaitingVRAM</text>
+                  <text x="150" y="214">探活 Probing</text>
+                </g>
+                <g fill="var(--text-dim)" font-size="11" text-anchor="middle">
+                  <text x="150" y="84">无占用者</text>
+                  <text x="480" y="84">owner 持有 GPU</text>
+                  <text x="810" y="84">在途请求归零</text>
+                  <text x="810" y="234">POST /unload 或 /free</text>
+                  <text x="480" y="234">free ≥ need_free_mib</text>
+                  <text x="150" y="234">GET /health</text>
+                </g>
+                <g fill="none" stroke="var(--text-dim)" stroke-width="1.5" marker-end="url(#doc-arrow)">
+                  <path d="M24,70 L54,70"></path>
+                  <path d="M244,62 L386,62"></path>
+                  <path d="M394,82 L248,82"></path>
+                  <path d="M574,70 L716,70"></path>
+                  <path d="M810,100 L810,188"></path>
+                  <path d="M716,220 L574,220"></path>
+                  <path d="M386,220 L244,220"></path>
+                  <path d="M240,198 L386,98"></path>
+                </g>
+                <circle cx="16" cy="70" r="5" fill="var(--accent)"></circle>
+                <text x="315" y="100" text-anchor="middle" fill="var(--text-dim)" font-size="11">idle_unload_s 超时</text>
+              </svg>
+              <figcaption class="doc__figcap">图 3 · 占用者状态机：空闲 → 服务中 → 排空 → 释放 → 等显存 → 探活 → 回到服务中</figcaption>
+            </figure>
+
+            <p class="muted">三张图对应的实时数据都在控制台里：<b>总览</b>看当前 owner 与显存曲线，<b>队列</b>看在途与等待，<b>事件</b>看每一次切换的完整过程。</p>
+          </div>
+        </section>
+
+        <!-- ---- panel 3：接入 agent / 客户端 ---- -->
+        <section class="panel">
+          <header class="panel__head">
+            <h2>接入 agent / 客户端</h2>
+            <span class="muted">把客户端 base_url 指向对应类别的代理口，其余照旧</span>
+          </header>
+          <div class="doc">
+            <p>所有客户端只需把 <code>base_url</code> 指向对应类别的<b>代理口</b>，其余照旧；排队、切换与显存互斥都由 GPU Arbiter 负责。</p>
+
+            <h3>接入对照表</h3>
+            <div class="table-wrap">
+              <table class="tbl">
+                <thead>
+                  <tr><th>客户端</th><th>原来</th><th>改成</th><th>类别</th></tr>
+                </thead>
+                <tbody>
+                  <tr><td>Strata / OpenAI SDK / Claude Code</td><td class="mono">http://127.0.0.1:8081/v1</td><td class="mono">http://&lt;host&gt;:18080/v1</td><td class="mono">llm</td></tr>
+                  <tr><td>ComfyUI API 脚本</td><td class="mono">http://127.0.0.1:8188</td><td class="mono">http://&lt;host&gt;:18088</td><td class="mono">image</td></tr>
+                  <tr><td>ComfyUI WebUI</td><td class="mono">8188</td><td class="mono">http://&lt;host&gt;:18088</td><td class="mono">image</td></tr>
+                  <tr><td>视频生成客户端</td><td class="mono">8188</td><td class="mono">http://&lt;host&gt;:18081</td><td class="mono">video</td></tr>
+                  <tr><td>TTS 客户端</td><td class="mono">8188</td><td class="mono">http://&lt;host&gt;:18082</td><td class="mono">audio</td></tr>
+                  <tr><td>音乐生成客户端</td><td class="mono">http://127.0.0.1:18090</td><td class="mono">http://&lt;host&gt;:18083</td><td class="mono">music</td></tr>
+                  <tr><td>Tela 视频客户端</td><td class="mono">http://127.0.0.1:8765</td><td class="mono">http://&lt;host&gt;:18084</td><td class="mono">tela</td></tr>
+                </tbody>
+              </table>
+            </div>
+
+            <h3>curl</h3>
+            <pre class="code">curl http://&lt;host&gt;:18080/v1/models
+
+curl http://&lt;host&gt;:18080/v1/chat/completions \
+  -H "Content-Type: application/json" \
+  -d '{"model":"...","messages":[{"role":"user","content":"hi"}]}'</pre>
+
+            <h3>OpenAI SDK（Python）</h3>
+            <pre class="code">from openai import OpenAI
+
+client = OpenAI(base_url="http://&lt;host&gt;:18080/v1", api_key="not-needed")</pre>
+
+            <h3>环境变量（Claude Code / Anthropic 风格）</h3>
+            <pre class="code">export ANTHROPIC_BASE_URL=http://&lt;host&gt;:18080
+export OPENAI_BASE_URL=http://&lt;host&gt;:18080/v1</pre>
+
+            <p class="muted"><code>&lt;host&gt;</code> 填运行 arbiter 的机器地址；<b>实际地址以「服务」页的「访问地址」表为准</b>（或 <code>GET /api/endpoints</code>）。</p>
+
+            <h3>WebUI / WebSocket</h3>
+            <p class="muted"><code>18088</code> 同时代理 HTTP 与 <code>/ws</code>：ComfyUI 的 WebUI 与 WebSocket 客户端都走同一个口。</p>
+          </div>
+        </section>
+      </section>
+
+      <!-- ============================== 关于（版本信息） ============================== -->
+      <section class="view" id="view-about" data-view="about">
+        <section class="panel">
+          <header class="panel__head">
+            <h2>关于</h2>
+            <span class="muted">版本信息与联系方式</span>
+          </header>
+          <div class="about">
+            <dl>
+              <dt>项目</dt>
+              <dd><b>GPU Arbiter</b> —— 单卡显存互斥控制中台</dd>
+              <dt>版本</dt>
+              <dd><span id="about-version" class="mono">—</span></dd>
+              <dt>运行时长</dt>
+              <dd><span id="about-uptime" class="mono">—</span></dd>
+              <dt>许可</dt>
+              <dd>MIT</dd>
+              <dt>联系方式</dt>
+              <dd><a href="mailto:bedreamer@163.com">bedreamer@163.com</a></dd>
+              <dt>GitHub</dt>
+              <dd><a href="https://github.com/bedreamer" target="_blank" rel="noopener noreferrer">github.com/bedreamer</a></dd>
+              <dt>项目地址</dt>
+              <dd><a href="https://github.com/bedreamer/gpu-arbiter" target="_blank" rel="noopener noreferrer">github.com/bedreamer/gpu-arbiter</a></dd>
+            </dl>
+            <p class="about__cta">觉得好用？欢迎在 GitHub 上给项目点个 <b>Star</b>，或 <b>Fork</b> 一份自己改 ——
+              <a href="https://github.com/bedreamer/gpu-arbiter" target="_blank" rel="noopener noreferrer">★ Star</a>
+              ·
+              <a href="https://github.com/bedreamer/gpu-arbiter/fork" target="_blank" rel="noopener noreferrer">Fork</a>
+            </p>
+          </div>
+        </section>
+      </section>
+    </main>
+  </div>
+</div>
+
+<!-- 引导层：没有任何服务时由 static/onboarding.js 显示（hidden 由它控制） -->
+<div id="onboarding" class="onboarding" hidden role="dialog" aria-modal="true" aria-labelledby="onboarding-title">
+  <div class="onboarding__card">
+    <span class="onboarding__badge">GPU Arbiter</span>
+    <h2 id="onboarding-title">欢迎使用 GPU Arbiter</h2>
+    <p class="muted">还没有任何服务。三步创建第一个：</p>
+    <ol class="onboarding__steps">
+      <li><b>选模板</b> —— 文生图 / 文生视频 / LLM / 语音合成 / 音乐生成 / Tela 视频 / 通用服务</li>
+      <li><b>填地址</b> —— 服务名、显示名、后端 base；端口留空自动分配</li>
+      <li><b>提交</b> —— 代理口立即起来，把客户端 base_url 指向它即可</li>
+    </ol>
+    <div class="onboarding__actions">
+      <button class="btn btn--primary" id="onboarding-add" type="button">＋ 创建第一个服务</button>
+      <button class="btn btn--ghost" id="onboarding-skip" type="button">稍后再说</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast" class="toast" hidden></div>
+<script src="/static/app.js"></script>
+<script src="/static/ui.js"></script>
+<script src="/static/tables.js"></script>
+<script src="/static/services.js"></script>
+<script src="/static/onboarding.js"></script>
+</body>
+</html>

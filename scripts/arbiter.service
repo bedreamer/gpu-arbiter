@@ -1,0 +1,23 @@
+[Unit]
+Description=GPU Arbiter - ComfyUI/Strata VRAM mutex gateway
+Documentation=https://github.com/bedreamer/gpu-arbiter
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+# 按实际部署位置改这两行
+WorkingDirectory=/opt/arbiter
+ExecStart=/opt/arbiter/.venv/bin/python -m arbiter
+Environment=PYTHONUNBUFFERED=1
+Restart=on-failure
+RestartSec=3
+# 需要访问 GPU 做 nvidia-smi 采样
+# User=arbiter
+
+# 停止时给正在流式转发的请求留出时间
+TimeoutStopSec=30
+KillSignal=SIGINT
+
+[Install]
+WantedBy=multi-user.target

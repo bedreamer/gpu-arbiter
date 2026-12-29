@@ -1,0 +1,188 @@
+{
+  "listen": {
+    "host": "0.0.0.0",
+    "admin_host": "0.0.0.0",
+    "admin": 18099,
+    "categories": {
+      "llm": 18080,
+      "image": 18088,
+      "video": 18081,
+      "audio": 18082,
+      "tela": 18084,
+      "music": 18083
+    },
+    "comfy": 18088,
+    "strata": 18080
+  },
+  "security": {
+    "token": "",
+    "allow_admin_from": [
+      "127.0.0.1",
+      "::1"
+    ],
+    "trusted_hosts": []
+  },
+  "backends": {
+    "comfy": {
+      "base": "http://127.0.0.1:8188",
+      "ws": "ws://127.0.0.1:8188",
+      "health_path": "/system_stats",
+      "busy_path": "/api/queue",
+      "busy_fields": [
+        "queue_running",
+        "queue_pending",
+        "running",
+        "pending"
+      ],
+      "unload_path": "/api/free",
+      "unload_body": {
+        "unload_models": true,
+        "free_memory": true
+      },
+      "free_path": "/api/free",
+      "free_body": {
+        "unload_models": true,
+        "free_memory": true
+      },
+      "need_free_mib": 12032,
+      "gpu": 0,
+      "label": "ComfyUI"
+    },
+    "strata": {
+      "base": "http://127.0.0.1:8081",
+      "ws": "ws://127.0.0.1:8081",
+      "health_path": "/health",
+      "unload_path": "/unload?wait=1",
+      "need_free_mib": 12032,
+      "gpu": 0,
+      "label": "Strata"
+    },
+    "tela": {
+      "base": "http://127.0.0.1:8765",
+      "health_path": "/health",
+      "busy_fields": [
+        "jobs_in_progress",
+        "jobs_queued"
+      ],
+      "unload_path": "/free",
+      "need_free_mib": 12000,
+      "gpu": 0,
+      "label": "Tela"
+    },
+    "musicgen": {
+      "base": "http://127.0.0.1:18090",
+      "health_path": "/health",
+      "unload_path": "/unload?wait=1",
+      "need_free_mib": 9000,
+      "gpu": 0,
+      "label": "MusicGen"
+    }
+  },
+  "categories": {
+    "llm": {
+      "backend": "strata",
+      "label": "LLM",
+      "priority": 100,
+      "need_free_mib": 12000,
+      "max_inflight": 4,
+      "max_queue": 64,
+      "sniff": false,
+      "enabled": true
+    },
+    "image": {
+      "backend": "comfy",
+      "label": "图像生成",
+      "priority": 80,
+      "need_free_mib": 12000,
+      "max_inflight": 2,
+      "max_queue": 64,
+      "sniff": true,
+      "enabled": true
+    },
+    "video": {
+      "backend": "comfy",
+      "label": "视频生成",
+      "priority": 60,
+      "need_free_mib": 12000,
+      "max_inflight": 1,
+      "max_queue": 16,
+      "sniff": false,
+      "enabled": true
+    },
+    "audio": {
+      "backend": "comfy",
+      "label": "语音合成",
+      "priority": 40,
+      "need_free_mib": 8000,
+      "max_inflight": 2,
+      "max_queue": 64,
+      "sniff": false,
+      "enabled": true
+    },
+    "tela": {
+      "backend": "tela",
+      "label": "Tela 视频",
+      "priority": 55,
+      "need_free_mib": 12000,
+      "max_inflight": 1,
+      "max_queue": 16,
+      "sniff": false,
+      "enabled": true
+    },
+    "music": {
+      "backend": "musicgen",
+      "label": "音乐生成",
+      "priority": 50,
+      "need_free_mib": 9000,
+      "max_inflight": 1,
+      "max_queue": 16,
+      "sniff": false,
+      "enabled": true
+    }
+  },
+  "detect": {
+    "enabled": true,
+    "default_category": "image",
+    "sticky_ttl_s": 600,
+    "sticky_max": 512,
+    "rules": {
+      "audio": [
+        "IndexTTSEngineNode",
+        "UnifiedTTSTextNode",
+        "CosyVoiceEngineNode",
+        "Qwen3TTSEngineNode",
+        "F5TTSEngineNode",
+        "SaveAudio"
+      ],
+      "video": [
+        "MiniMaxH3",
+        "LTXVScheduler",
+        "WanVideo",
+        "SVD",
+        "SaveVideo"
+      ]
+    }
+  },
+  "switch": {
+    "queue_timeout_s": 901,
+    "drain_timeout_s": 301,
+    "vram_timeout_s": 91,
+    "probe_timeout_s": 121,
+    "poll_s": 0.5,
+    "batch_min": 3,
+    "batch_window_s": 5,
+    "cooldown_s": 30,
+    "starvation_s": 120,
+    "same_backend_grace_s": 3
+  },
+  "idle_unload_s": {
+    "comfy": 0,
+    "strata": 0,
+    "tela": 0,
+    "music": 600
+  },
+  "ui": {
+    "sample_interval_s": 1.0,
+    "history_points": 180
+  }
+}

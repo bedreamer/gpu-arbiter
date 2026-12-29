@@ -1,0 +1,44 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "gpu-arbiter"
+version = "1.6.0"
+description = "单卡显存互斥控制中台：ComfyUI 与 Strata 按请求自动切换显存占用"
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+authors = [{ name = "gpu-arbiter contributors" }]
+dependencies = [
+  "fastapi>=0.110",
+  "uvicorn>=0.27",
+  "httpx>=0.27",
+]
+
+[project.optional-dependencies]
+ws = ["websockets>=12"]
+fast = ["pynvml>=11.5"]
+tray = ["pystray>=0.19", "pillow>=10"]
+dev = ["pytest>=8", "pytest-asyncio>=0.23", "ruff>=0.5"]
+
+[project.scripts]
+gpu-arbiter = "arbiter.__main__:main"
+
+[tool.setuptools]
+packages = ["arbiter"]
+
+[tool.setuptools.package-data]
+arbiter = ["../static/*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+filterwarnings = ["ignore::DeprecationWarning"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py310"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM"]
+ignore = ["E501"]
