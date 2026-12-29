@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 260" width="960" height="260" role="img" aria-label="The 7 steps of one cross-backend switch: request hits the proxy port, classify the category, queue for the owner to yield, drain inflight to zero, unload the other backend, wait for VRAM, then probe and forward the request">
+  <defs>
+    <marker id="doc-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M0,0 L10,5 L0,10 z" fill="#8b9bb1"></path>
+    </marker>
+  </defs>
+
+  <rect width="960" height="260" fill="#0e141c"></rect>
+  <g font-family="Segoe UI, system-ui, -apple-system, Noto Sans SC, PingFang SC, Microsoft YaHei, sans-serif">
+
+    <g fill="#141d28" stroke="#566a85">
+      <rect x="30" y="50" width="200" height="64" rx="10"></rect>
+      <rect x="260" y="50" width="200" height="64" rx="10"></rect>
+      <rect x="490" y="50" width="200" height="64" rx="10"></rect>
+      <rect x="720" y="50" width="200" height="64" rx="10"></rect>
+      <rect x="145" y="160" width="200" height="64" rx="10"></rect>
+      <rect x="375" y="160" width="200" height="64" rx="10"></rect>
+      <rect x="605" y="160" width="200" height="64" rx="10"></rect>
+    </g>
+
+    <g fill="#e6edf6" font-size="13" text-anchor="middle">
+      <text x="130" y="76">① Request hits proxy port</text>
+      <text x="360" y="76">② Classify category</text>
+      <text x="590" y="76">③ Wait for owner to yield</text>
+      <text x="820" y="76">④ Drain inflight to zero</text>
+      <text x="245" y="186">⑤ Unload other backend</text>
+      <text x="475" y="186">⑥ Wait for VRAM</text>
+      <text x="705" y="186">⑦ Probe → forward</text>
+    </g>
+
+    <g fill="#8b9bb1" font-size="11" text-anchor="middle">
+      <text x="130" y="96">only base_url changes</text>
+      <text x="360" y="96">port / sniff / sticky → llm</text>
+      <text x="590" y="96">max_inflight / max_queue</text>
+      <text x="820" y="96">wait inflight to finish</text>
+      <text x="245" y="206">cross → POST /unload · same → POST /free</text>
+      <text x="475" y="206">free ≥ need_free_mib</text>
+      <text x="705" y="206">forward after GET /health</text>
+    </g>
+
+    <g fill="none" stroke="#8b9bb1" stroke-width="1.5" marker-end="url(#doc-arrow)">
+      <path d="M232,82 L256,82"></path>
+      <path d="M462,82 L486,82"></path>
+      <path d="M692,82 L716,82"></path>
+      <path d="M820,116 L820,140 L245,140 L245,156"></path>
+      <path d="M347,192 L371,192"></path>
+      <path d="M577,192 L601,192"></path>
+    </g>
+  </g>
+</svg>

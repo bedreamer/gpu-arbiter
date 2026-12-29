@@ -1,5 +1,18 @@
 # Changelog
 
+## 1.7.0 — 2026-12-29（英文 README + 用途说明 + 控制面板整改）
+
+- **英文 README**：新增 `README.en.md`（与中文版结构逐项对齐：标题 47 / 代码块 44 / 表格行 214），
+  标识符与端口不译；三张示意图另存英文版 `docs/diagrams/en/*.svg`。两份 README 顶部互加语言切换。
+- **用途说明「谁需要它」**：README 标题下与控制台「文档」页各加一段（`.doc__callout`）——
+  「只有一张显卡，却要同时用 Strata / ComfyUI / Tela / MusicGen 这些显存占用大户，又不想手动切应用、
+  手动卸载显存」的场景定位。
+- **控制面板整改**：总览「控制」面板 6 个「切到 X」改成等宽 2 列按钮网格（`.ctl-grid` / `.ctl-btn`，
+  带类别色点与占用中标记），「全部卸载」移到面板标题栏右侧，「最近一次操作」独立成可滚动输出块；
+  `renderSwitchActions` 缓存键加入 owner 位；`doSwitch` 的 finally 按原状恢复 disabled。
+- **顶栏**：GitHub 链接加 Star / Fork 两个按钮（Fork 带分支图标，两者等宽 64×29）。
+- **README 插图**：3 张 SVG（架构总览 / 占用者状态机 / 一次跨后端切换 7 步），替换原 ASCII 框图。
+
 ## 1.6.0 — 2026-12-29（除总览外全部视图改表格风格）
 
 只有「总览」保留卡片风格（KPI / 显存曲线 / 服务卡）；services / queues / stats / config / events

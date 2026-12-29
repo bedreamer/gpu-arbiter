@@ -866,6 +866,13 @@ body[data-theme="light"] .panel .log { background: var(--surface-2); }
   text-transform: uppercase; color: var(--text-dim);
 }
 .doc p { margin: 0 0 12px; }
+/* 强调块（如「谁需要它」）：左侧色条 + 淡背景，不抢正文对比度 */
+.doc__callout {
+  margin: 0 0 14px; padding: 10px 14px;
+  border-left: 3px solid var(--accent);
+  background: var(--accent-soft);
+  border-radius: 0 6px 6px 0;
+}
 .doc ul, .doc ol { margin: 0 0 12px; padding-left: 20px; }
 .doc li { margin: 2px 0; }
 .doc a { color: var(--accent); }

@@ -1,6 +1,12 @@
 # GPU Arbiter
 
+简体中文 | [English](README.en.md)
+
 **单卡显存互斥控制中台**：让 ComfyUI / Strata / MusicGen / Tela 共用一块 GPU —— 谁有请求谁持有显存，另一方自动卸载。
+
+> **谁需要它**：如果你**只有一张显卡**，却同时要用 Strata（LLM）、ComfyUI（文生图 / 文生视频 / 语音）、
+> Tela（视频）、MusicGen（音乐）这些**显存占用大户**，而你又**不想每次手动切应用、手动卸载显存** ——
+> GPU Arbiter 就是为这个场景做的：把客户端地址指过来，剩下的「谁占显存、什么时候让出来」它自己处理。
 
 ![架构总览：客户端 → 代理口 → 调度 → 后端 → GPU](docs/diagrams/architecture.svg)
 

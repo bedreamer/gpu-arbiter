@@ -388,6 +388,8 @@
           <div class="doc">
             <p>GPU Arbiter 是「<b>单卡显存互斥控制中台</b>」：让多个 GPU 服务（LLM、ComfyUI 出图 / 视频 / 语音、Tela、MusicGen…）共用<b>一块</b>显卡 —— 谁有请求谁持有显存，另一方自动卸载。</p>
 
+            <p class="doc__callout"><b>谁需要它</b>：如果你<b>只有一张显卡</b>，却同时要用 Strata（LLM）、ComfyUI（文生图 / 文生视频 / 语音）、Tela（视频）、MusicGen（音乐）这些<b>显存占用大户</b>，而你又<b>不想每次手动切应用、手动卸载显存</b> —— GPU Arbiter 就是为这个场景做的：把客户端地址指过来，剩下的「谁占显存、什么时候让出来」它自己处理。</p>
+
             <h3>它解决什么问题</h3>
             <p>显存只有 16 GB，多个服务同时常驻会 OOM；手工切来切去又慢又容易打断正在生成的任务。GPU Arbiter 把「切谁、什么时候切、切之前要不要等」变成自动的：客户端不改代码，只改 <code>base_url</code>。</p>
 

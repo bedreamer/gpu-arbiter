@@ -4,5 +4,5 @@
 llm 走 Strata，其余走 ComfyUI；跨后端切换卸载对方进程，同后端换类只释放显存。
 """
 
-__version__ = "1.6.0"
+__version__ = "1.7.0"
 __all__ = ["__version__"]

@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "gpu-arbiter"
-version = "1.6.0"
+version = "1.7.0"
 description = "单卡显存互斥控制中台：ComfyUI 与 Strata 按请求自动切换显存占用"
 readme = "README.md"
 requires-python = ">=3.10"
