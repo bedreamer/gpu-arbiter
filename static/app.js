@@ -272,13 +272,23 @@ function renderSwitchActions(s) {
   const box = $('#switch-actions');
   if (!box) return;
   const cats = s.categories || [];
-  const key = cats.map((c) => `${c.name}:${c.label || ''}`).join('|');
+  // 占用者变了也要重渲染（占用中的按钮要置灰）；只按名字+标签判等会漏掉切完类后状态不更新
+  const key = cats.map((c) => `${c.name}:${c.label || ''}:${c.owner ? 1 : 0}`).join('|');
   if (box.dataset.key === key) return;
   box.dataset.key = key;
-  box.innerHTML = cats.map((c) =>
-    `<button class="btn btn--primary" data-switch="${esc(c.name)}" type="button">`
-    + `切到 ${esc(c.label || c.name)}</button>`).join('')
-    + '<button class="btn btn--danger" data-switch="none" type="button">全部卸载</button>';
+  if (!cats.length) {
+    box.innerHTML = '<span class="muted small">还没有服务 —— 到「服务」页添加一个</span>';
+    return;
+  }
+  box.innerHTML = cats.map((c) => {
+    const on = !!c.owner;
+    return `<button class="ctl-btn${on ? ' is-on' : ''}" data-switch="${esc(c.name)}" type="button"`
+      + `${on ? ' disabled title="当前占用中"' : ''}>`
+      + `<span class="dot" style="background:${colorOfCategory(c.name)}"></span>`
+      + `<span class="ctl-btn__name">${esc(c.label || c.name)}</span>`
+      + (on ? '<span class="ctl-btn__tag">占用中</span>' : '')
+      + '</button>';
+  }).join('');
 }
 
 /* 顶栏副标题里的类别摘要也走配置，不再写死「五类别」。 */
@@ -896,7 +906,10 @@ async function loadEndpoints() {
 async function doSwitch(target) {
   const out = $('#action-out');
   out.textContent = '执行中…';
-  $$('[data-switch]').forEach((b) => { b.disabled = true; });
+  // 先记下原本就 disabled 的按钮（占用中），结束后按原状恢复；否则失败时它们会被一起放开
+  const btns = $$('[data-switch]');
+  const wasDisabled = btns.map((b) => b.disabled);
+  btns.forEach((b) => { b.disabled = true; });
   try {
     const r = await api('/api/switch?target=' + encodeURIComponent(target), { method: 'POST' });
     out.textContent = typeof r.data === 'string' ? r.data : JSON.stringify(r.data, null, 2);
@@ -908,7 +921,7 @@ async function doSwitch(target) {
     out.textContent = String(err);
     logLine('错误', String(err), 'log__kind--err');
   } finally {
-    $$('[data-switch]').forEach((b) => { b.disabled = false; });
+    btns.forEach((b, i) => { b.disabled = wasDisabled[i]; });
     refresh();
   }
 }

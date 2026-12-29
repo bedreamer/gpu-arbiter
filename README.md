@@ -2,16 +2,11 @@
 
 **单卡显存互斥控制中台**：让 ComfyUI / Strata / MusicGen / Tela 共用一块 GPU —— 谁有请求谁持有显存，另一方自动卸载。
 
-```
-客户端 ──► :18080 (LLM)   ─┐
-客户端 ──► :18088 (Image)  │
-客户端 ──► :18081 (Video)  ├─ GPU Arbiter（分类队列 + 独占状态机 + 显存探针）
-客户端 ──► :18082 (Audio)  │        │
-客户端 ──► :18083 (Music)  │        ├─► Strata   :8081   (llm)
-客户端 ──► :18084 (Tela)   │        ├─► ComfyUI  :8188   (image/video/audio)
-控制台 ──► :18099        ─┘        ├─► MusicGen :18090  (music)
-                                     └─► Tela     :8765   (tela)
-```
+![架构总览：客户端 → 代理口 → 调度 → 后端 → GPU](docs/diagrams/architecture.svg)
+
+> 图 1 · 架构总览：客户端只改 `base_url` 指向对应类别的代理口，其余交给 GPU Arbiter。
+> 6 个代理口（`18080` llm / `18088` image / `18081` video / `18082` audio / `18083` music / `18084` tela）
+> 背后是 4 个后端进程（Strata / ComfyUI / MusicGen / Tela），共用一块 GPU。
 
 不需要手动启停，不需要改客户端代码：把 base URL 指到虚拟口即可。
 
@@ -20,6 +15,29 @@
 任意时刻只有一个 `owner_category` 持有 GPU。跨后端切换要卸载对方进程（20–90 s），
 同后端换类只 `POST /api/free`（5–15 s）。`18088` 仍是 gateway 的唯一出口，
 所以它额外做 `class_type` 内容嗅探 + `prompt_id` 粘性，把 TTS / 视频请求分到正确的队列。
+
+## 功能简介
+
+**它解决什么问题**：显存只有 16 GB，多个服务同时常驻会 OOM；手工切来切去又慢又容易打断正在生成的任务。
+GPU Arbiter 把「切谁、什么时候切、切之前要不要等」变成自动的：**客户端不改代码，只改 `base_url`**。
+
+**核心概念**
+
+| 概念 | 含义 |
+| --- | --- |
+| **服务（类别）** | 每个服务一个独立**代理口**（`18080` / `18088` / `18081` / `18082` / `18083` / `18084`…），客户端只改 `base_url` 指向它 |
+| **占用者（owner）** | 同一时刻只有一个服务持有 GPU（不变式 `owner_backend == categories[owner].backend`） |
+| **切换** | 跨后端 = 卸载对方进程（20–90 s）；同后端换类 = 只 `free()` 释放显存（5–15 s） |
+| **自动卸载** | `auto_unload` 开关组（`enabled` 总闸 / `switch_cross` / `switch_same` / `idle`）+ 每类别 `idle_unload_s` |
+
+**关键特性**
+
+- **排队与批处理**：`max_inflight` / `max_queue` / `batch_min` / `cooldown_s` / `starvation_s`；
+- **探活与健康对账**：读 `/health` 的 `loaded`，谁真占着显存就以它为准；
+- **判忙**：`busy_fields` 指定后端忙 / 闲的字段（如 `queue_running,queue_pending`）；
+- **忙时保护**：409 重试、在途 drain，不打断正在跑的任务；
+- **可观测**：总览 KPI / 显存曲线 / 队列 / 嗅探 / 统计 / SSE 事件流；
+- **接入新服务零代码**：只要 `/health` + `/unload`，在控制台「添加服务」选模板即可。
 
 ---
 
@@ -413,6 +431,10 @@ max_inflight, max_queue, sniff, enabled: true}`）、`listen.categories.<name> =
 
 ## 工作原理
 
+![占用者状态机：空闲 → 服务中 → 排空 → 释放 → 等显存 → 探活 → 回到服务中](docs/diagrams/owner-state-machine.svg)
+
+> 图 2 · 占用者状态机：同一时刻只有一个 owner 持有 GPU；探活通过才回到「服务中」，空闲超过 `idle_unload_s` 回到「空闲」。
+
 ```mermaid
 stateDiagram-v2
     [*] --> Idle
@@ -450,6 +472,10 @@ Arbiter 会轮询 `GET /api/queue`（`busy_fields`），直到 `queue_running` �
 同后端下 `image` 与 `audio` 虽不同类，但共用一个进程，卸载前必须两边都空。
 
 ### 两种切换
+
+![一次跨后端切换的 7 步：请求到达代理口 → 判定类别 → 排队 → drain → 卸载对方 → 等显存 → 探活后转发](docs/diagrams/switch-flow.svg)
+
+> 图 3 · 一次跨后端切换（7 步）：从请求到达代理口，到探活通过后转发给后端。
 
 | 类型 | 何时 | 动作 | 实测代价 | 统计 |
 | --- | --- | --- | --- | --- |

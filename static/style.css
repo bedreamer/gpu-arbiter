@@ -1073,6 +1073,42 @@ body[data-theme="light"] .doc__figcap { color: var(--text-dim); }
 .ov-tbl tbody td:last-child > .btn:first-child { margin-left: 0; }
 .ov-tbl tbody td:last-child > .cat__acts { margin-left: 6px; }
 
+/* ---- 控制面板（总览右栏）：切换按钮网格 + 输出块 + 探活脚注 ---- */
+.ctl-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 8px;
+}
+.ctl-btn {
+  appearance: none; font-family: inherit; font-size: 13px; line-height: 1.2;
+  display: flex; align-items: center; gap: 8px; min-width: 0;
+  padding: 9px 12px; border-radius: var(--radius-sm);
+  border: 1px solid var(--border); background: var(--surface-2); color: var(--text);
+  cursor: pointer; text-align: left;
+  transition: background-color 130ms ease-out, border-color 130ms ease-out, color 130ms ease-out;
+}
+.ctl-btn:hover:not(:disabled) { border-color: var(--accent-line); background: var(--accent-soft); color: var(--accent); }
+.ctl-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.ctl-btn:disabled { cursor: default; opacity: .5; }
+.ctl-btn.is-on {
+  border-color: var(--accent-line); background: var(--accent-soft); color: var(--accent);
+  font-weight: 600; opacity: 1;
+}
+.ctl-btn .dot { margin-right: 0; }
+.ctl-btn__name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ctl-btn__tag {
+  margin-left: auto; flex: none;
+  padding: 1px 6px; border-radius: 999px; border: 1px solid var(--accent-line);
+  font-family: var(--mono); font-size: 10px; letter-spacing: .04em;
+}
+.ctl-block { margin-top: 14px; }
+.ctl-label {
+  display: block; margin-bottom: 6px;
+  font-size: 11px; letter-spacing: .1em; text-transform: uppercase; color: var(--text-dim);
+}
+.ctl-out { max-height: 132px; overflow: auto; }
+.ctl-foot { display: flex; align-items: center; gap: 10px; margin-top: 12px; flex-wrap: wrap; }
+
 /* ---- 浅色主题 ---- */
 body[data-theme="light"] .stat-strip { background: var(--surface); border-color: var(--border); }
 body[data-theme="light"] .stat { border-left-color: var(--border); }

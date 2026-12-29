@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 300" width="960" height="300" role="img" aria-label="占用者状态机：空闲、服务中、排空、释放、等显存、探活六个状态，探活通过回到服务中，空闲超时从服务中回到空闲">
+  <defs>
+    <marker id="doc-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M0,0 L10,5 L0,10 z" fill="#8b9bb1"></path>
+    </marker>
+  </defs>
+
+  <rect width="960" height="300" fill="#0e141c"></rect>
+  <g font-family="Segoe UI, system-ui, -apple-system, Noto Sans SC, PingFang SC, Microsoft YaHei, sans-serif">
+
+    <g fill="#141d28" stroke="#566a85">
+      <rect x="60" y="42" width="180" height="56" rx="10"></rect>
+      <rect x="390" y="42" width="180" height="56" rx="10"></rect>
+      <rect x="720" y="42" width="180" height="56" rx="10"></rect>
+      <rect x="720" y="192" width="180" height="56" rx="10"></rect>
+      <rect x="390" y="192" width="180" height="56" rx="10"></rect>
+      <rect x="60" y="192" width="180" height="56" rx="10"></rect>
+    </g>
+
+    <g fill="#e6edf6" font-size="13" text-anchor="middle">
+      <text x="150" y="64">空闲 Idle</text>
+      <text x="480" y="64">服务中 Serving</text>
+      <text x="810" y="64">排空 Draining</text>
+      <text x="810" y="214">释放 Releasing</text>
+      <text x="480" y="214">等显存 WaitingVRAM</text>
+      <text x="150" y="214">探活 Probing</text>
+    </g>
+
+    <g fill="#8b9bb1" font-size="11" text-anchor="middle">
+      <text x="150" y="84">无占用者</text>
+      <text x="480" y="84">owner 持有 GPU</text>
+      <text x="810" y="84">在途请求归零</text>
+      <text x="810" y="234">POST /unload 或 /free</text>
+      <text x="480" y="234">free ≥ need_free_mib</text>
+      <text x="150" y="234">GET /health</text>
+    </g>
+
+    <g fill="none" stroke="#8b9bb1" stroke-width="1.5" marker-end="url(#doc-arrow)">
+      <path d="M24,70 L54,70"></path>
+      <path d="M244,62 L386,62"></path>
+      <path d="M394,82 L248,82"></path>
+      <path d="M574,70 L716,70"></path>
+      <path d="M810,100 L810,188"></path>
+      <path d="M716,220 L574,220"></path>
+      <path d="M386,220 L244,220"></path>
+      <path d="M240,198 L386,98"></path>
+    </g>
+
+    <circle cx="16" cy="70" r="5" fill="#2dd4bf"></circle>
+    <text x="315" y="100" text-anchor="middle" fill="#8b9bb1" font-size="11">idle_unload_s 超时</text>
+  </g>
+</svg>
