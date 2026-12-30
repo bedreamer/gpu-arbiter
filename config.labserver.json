@@ -1,0 +1,105 @@
+{
+  "listen": {
+    "host": "0.0.0.0",
+    "admin_host": "0.0.0.0",
+    "admin": 18099,
+    "categories": {
+      "llm": 18080,
+      "ocr": 18081,
+      "studio": 18082
+    }
+  },
+  "security": {
+    "token": "",
+    "allow_admin_from": ["127.0.0.1", "::1", "192.168.3.0/24"],
+    "trusted_hosts": []
+  },
+  "backends": {
+    "llama": {
+      "base": "http://127.0.0.1:18090",
+      "health_path": "/health",
+      "unload_path": "/unload",
+      "need_free_mib": 3200,
+      "gpu": 0,
+      "label": "llama-cpp qwen3-vl"
+    },
+    "pdfocr": {
+      "base": "http://127.0.0.1:9600",
+      "health_path": "/api/v1/health",
+      "unload_path": "/api/v1/device-policy/apply",
+      "unload_body": {"profile": "all-cpu"},
+      "free_path": "/api/v1/device-policy/reset",
+      "free_body": {},
+      "need_free_mib": 1200,
+      "gpu": 0,
+      "label": "pdf-ocr"
+    },
+    "opuscar": {
+      "base": "http://127.0.0.1:8796",
+      "health_path": "/health",
+      "need_free_mib": 0,
+      "gpu": 0,
+      "label": "opuscar-studio"
+    }
+  },
+  "categories": {
+    "llm": {
+      "backend": "llama",
+      "label": "LLM qwen3-vl",
+      "priority": 100,
+      "need_free_mib": 3200,
+      "max_inflight": 2,
+      "max_queue": 32,
+      "sniff": false,
+      "enabled": true
+    },
+    "ocr": {
+      "backend": "pdfocr",
+      "label": "PDF OCR",
+      "priority": 60,
+      "need_free_mib": 1200,
+      "max_inflight": 2,
+      "max_queue": 32,
+      "sniff": false,
+      "enabled": true
+    },
+    "studio": {
+      "backend": "opuscar",
+      "label": "Opuscar Studio",
+      "priority": 40,
+      "need_free_mib": 0,
+      "max_inflight": 1,
+      "max_queue": 8,
+      "sniff": false,
+      "enabled": false
+    }
+  },
+  "detect": {
+    "enabled": false,
+    "default_category": "llm",
+    "sticky_ttl_s": 600,
+    "sticky_max": 512,
+    "rules": {}
+  },
+  "switch": {
+    "queue_timeout_s": 900,
+    "drain_timeout_s": 300,
+    "vram_timeout_s": 90,
+    "probe_timeout_s": 120,
+    "poll_s": 0.5,
+    "batch_min": 3,
+    "batch_window_s": 5,
+    "cooldown_s": 30,
+    "starvation_s": 120,
+    "same_backend_grace_s": 3
+  },
+  "idle_unload_s": {"llama": 0, "pdfocr": 0},
+  "auto_unload": {
+    "enabled": true,
+    "switch_cross": true,
+    "switch_same": true,
+    "idle": true,
+    "categories": {}
+  },
+  "ui": {"sample_interval_s": 1.0, "history_points": 180}
+}
