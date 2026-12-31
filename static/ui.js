@@ -22,6 +22,7 @@
     services: { title: '服务', sub: '服务卡片 · 后端进程 · 访问地址' },
     queues: { title: '队列', sub: '各类别排队情况 · 嗅探日志' },
     stats: { title: '统计', sub: '调用统计 · 切换统计 · 切换历史' },
+    vram: { title: '显存', sub: 'nvidia-smi：整卡显存与进程占用' },
     config: { title: '配置', sub: '类别参数 · 调度超时 · 自动卸载显存' },
     events: { title: '事件', sub: '实时事件流（SSE）' },
     docs: { title: '文档', sub: '接入指南：把客户端 base_url 指向对应类别的代理口' },
@@ -61,6 +62,7 @@
     document.title = 'GPU Arbiter · ' + meta.title;
     if (view === 'overview') redrawChart();
     if (view === 'about') loadAbout();   // 每次进关于页都现拉一次版本/运行时长
+    if (view === 'vram' && typeof loadVram === 'function') loadVram();   // 显存视图（static/vram.js）
   }
 
   /* 读 location.hash 并应用；地址不是规范形式（空 / 未知 / 少了斜杠）时用 replaceState 归一，

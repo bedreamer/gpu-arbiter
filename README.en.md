@@ -201,14 +201,14 @@ Notes:
 
 `http://127.0.0.1:18099` — a dark/light two-theme single-page console, zero front-end build, no CDN dependencies (works on an intranet).
 
-**Layout**: a left **sidebar** (brand + 8 view navigation items + `Multi-category queueing` at the bottom), and on the right a **top bar** (current view title / subtitle,
+**Layout**: a left **sidebar** (brand + 9 view navigation items + `Multi-category queueing` at the bottom), and on the right a **top bar** (current view title / subtitle,
 console address, connection state `live`, `uptime`, **Theme** button, **Refresh** button) + the view area.
 
 **Routing uses hash**: `#/overview` / `#/services` / `#/queues` / `#/stats` / `#/config` / `#/events`
 (no hash or an unknown hash falls back to `#/overview`) — refreshing keeps the current view, and hash URLs can be bookmarked/shared directly.
 **Theme**: the top bar's Theme button toggles dark / light; stored in `localStorage['arbiter.theme']` (default dark).
 
-8 views (navigation labels map 1:1 to `data-view` in `index.html`):
+9 views (navigation labels map 1:1 to `data-view` in `index.html`):
 
 | View | hash | Contents |
 | --- | --- | --- |
@@ -216,15 +216,16 @@ console address, connection state `live`, `uptime`, **Theme** button, **Refresh*
 | **Services** | `#/services` | "＋ Add service" button and wizard (7 templates, see "Service management (console)"), **backend processes** (collapsible: base, health light, latency, required free VRAM, unload method, last probe), **backend server addresses** (one group per `backends` entry; edit `label` / `base` / `ws` / `health_path` / `busy_path` / `free_path` / `unload_path` directly and it takes effect on save; `busy_fields` / `unload_body` / `free_body` go through `config.json` or `PUT /api/config`), **access URLs** (per category, local and LAN URLs) |
 | **Queues** | `#/queues` | queue panel (one row per category: waiting count, max wait, last 10 batch sizes), sniff log (last 20 `prompt_id -> category` decisions with reason `port` / `sniff` / `sticky`; shows "Disabled" when `detect.enabled=false`) |
 | **Stats** | `#/stats` | request stats (per category: total calls / ok / 4xx / 5xx / rejected / success rate / avg and max latency), switch stats (total, ok, failed, avg and slowest time, broken down by category direction and same/cross-backend), switch history (time, direction `llm -> audio`, duration, failure reason, tagged "same-backend" / "cross-backend"), reset stats |
+| **VRAM** | `#/vram` | GPU overview (model / driver / used / free / total / utilization / temperature / fan / power) + process table (PID / type / process / VRAM, from `nvidia-smi`); on Windows WDDM per-process VRAM is N/A |
 | **Config** | `#/config` | parameter form: per-category `need_free_mib` / `max_inflight` / `max_queue` / `priority`, `idle_unload_s` (one "idle unload (s)" input per category, 0 = off), the 4 auto-unload switches + per-category overrides (`auto_unload.enabled` / `switch_cross` / `switch_same` / `idle` and the 3 scene overrides under `categories.<category>`), the four timeouts and `batch_min` / `batch_window_s` / `cooldown_s` / `starvation_s`; saving writes `config.json` |
 | **Events** | `#/events` | event stream: SSE pushes switches / unloads / queueing / batching / sniffing / config changes in real time; can be cleared |
 | **Docs** | `#/docs` | integration guide: what GPU Arbiter is (concepts + key features), how it works (3 inline SVG diagrams: architecture overview / the 7 steps of a cross-backend switch / owner state machine), connecting an agent (comparison table + curl / OpenAI SDK / environment variables) |
 | **About** | `#/about` | project and version (live from `/api/health`), uptime, MIT license, contact and project URL |
 
-> The old "one page with all blocks" layout is split into the 8 views above; all existing features and DOM ids are kept (just moved into the matching view).
+> The old "one page with all blocks" layout is split into the 9 views above; all existing features and DOM ids are kept (just moved into the matching view).
 > With 0 services, entering the page pops an **onboarding overlay** (`#onboarding`) to help create the first service; clicking "Just look around" or pressing ESC records it in `localStorage['arbiter.onboarding.dismissed']` and it will not pop up again.
 
-Screenshots: [`docs/screenshots/`](docs/screenshots/) (`01-overview` … `07-about`, covering 7 of the 8 views).
+Screenshots: [`docs/screenshots/`](docs/screenshots/) (`01-overview` … `07-about`, covering 7 of the 9 views).
 
 ### Metric definitions
 
@@ -282,6 +283,7 @@ The console's "Reset stats" or `POST /api/stats/reset` resets them (`since` is r
 | GET | `/api/stats` | cumulative call/switch stats (by category, with derived averages and success rate) |
 | POST | `/api/stats/reset` | reset stats |
 | GET | `/api/history?limit=` | switch history (`from` / `to` are category names, with `kind` = cross / same) |
+| GET | `/api/vram` | VRAM usage: `{ok, gpu, detail, processes, per_process_memory, ts}`; `detail` comes from `nvidia-smi --query-gpu` (model / driver / used / free / total / utilization / temperature / fan / power), `processes` is the `nvidia-smi` process table (PID / type / process / VRAM); on Windows WDDM `per_process_memory=false` (per-process VRAM N/A) |
 | GET | `/api/metrics` | Prometheus text metrics |
 | GET | `/api/docs` | OpenAPI interactive docs |
 

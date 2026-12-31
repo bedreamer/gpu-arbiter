@@ -145,6 +145,7 @@ def test_admin_index_and_static_are_not_stale_cached(cfg):
     assert f"/static/ui.js?v={__version__}" in page.text
     assert f"/static/services.js?v={__version__}" in page.text
     assert f"/static/onboarding.js?v={__version__}" in page.text
+    assert f"/static/vram.js?v={__version__}" in page.text
 
     asset = asyncio.run(call("/static/app.js"))
     assert asset.status_code == 200

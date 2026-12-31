@@ -1,6 +1,7 @@
 # GPU Arbiter @ labserver 部署 Runbook
 
-> 部署日期：2026-12-30 · 目标机：labserver（192.168.3.186，Debian 12，用户 tom）
+> 部署日期：2026-12-30 · 目标机：labserver（`<labserver-ip>`，Debian 12，用户 tom）
+> 注：文中 `<labserver-ip>` 与 `<your-lan-cidr>` 为占位符，使用前替换为 labserver 的实际内网地址（本仓库为公开仓库，不落内网拓扑）。
 > GPU：RTX2060 6GB（6144MiB）· 管理 3 个 GPU 服务：llama-cpp qwen3-vl、pdf-ocr-service、mcp-opuscar-studio
 
 ## 1. 部署概览
@@ -23,7 +24,7 @@
 | 18081 | 类别 `ocr` 代理口 | 0.0.0.0 | → backend `pdfocr`（直连 9600） |
 | 18082 | 类别 `studio`（**未监听**） | — | category `enabled=false`：opuscar-studio 容器主进程是 `sleep infinity`，无 HTTP 服务、无显存占用，暂无可仲裁对象 |
 | 18090 | llama 卸载桥 sidecar | **仅 127.0.0.1** | 不对外 |
-| 18099 | 管理控制台 / API | 0.0.0.0 | Bearer token + `allow_admin_from=["127.0.0.1","::1","192.168.3.0/24"]` |
+| 18099 | 管理控制台 / API | 0.0.0.0 | Bearer token + `allow_admin_from=["127.0.0.1","::1","<your-lan-cidr>"]` |
 
 ## 3. 启停命令（都在 `/home/tom/gpu-arbiter` 下执行）
 
@@ -73,10 +74,10 @@ curl -s http://127.0.0.1:18090/health          # sidecar：{"status":"ok","loade
 
 | 服务 | base_url | 用法 |
 |---|---|---|
-| qwen3-vl（LLM） | `http://192.168.3.186:18080/v1` | OpenAI 兼容（`/v1/chat/completions`、`/v1/models` 等），客户端只改 base_url；模型名 `qwen3-vl` |
-| pdf-ocr | `http://192.168.3.186:18081` | 原 API 路径不变（`/api/v1/...`），只改 base_url |
+| qwen3-vl（LLM） | `http://<labserver-ip>:18080/v1` | OpenAI 兼容（`/v1/chat/completions`、`/v1/models` 等），客户端只改 base_url；模型名 `qwen3-vl` |
+| pdf-ocr | `http://<labserver-ip>:18081` | 原 API 路径不变（`/api/v1/...`），只改 base_url |
 | opuscar-studio | —（未启用） | 待容器有真实 HTTP 服务后：改 `backends.opuscar.base` 为实际地址、`categories.studio.enabled=true`，重启 arbiter |
-| 管理控制台 | `http://192.168.3.186:18099` | 浏览器打开；API 调用需 `Authorization: Bearer <token>`，来源限 127.0.0.1/::1/192.168.3.0/24 |
+| 管理控制台 | `http://<labserver-ip>:18099` | 浏览器打开；API 调用需 `Authorization: Bearer <token>`，来源限 127.0.0.1/::1/<your-lan-cidr> |
 
 注意：代理口本身不做令牌/IP 限制（只校验 Host 头防 DNS rebinding）；要限制调用方需自套反向代理。
 

@@ -202,14 +202,14 @@ curl.exe http://192.0.2.10:18099/api/health
 
 `http://127.0.0.1:18099` —— 深/浅双主题的单页控制台，零前端构建、无 CDN 依赖（内网可用）。
 
-**布局**：左侧**侧边栏**（品牌 + 6 个视图导航 + 底部 `多类别排队`），右侧**顶栏**（当前视图标题 / 副标题、
+**布局**：左侧**侧边栏**（品牌 + 9 个视图导航 + 底部 `多类别排队`），右侧**顶栏**（当前视图标题 / 副标题、
 控制台地址、连接状态 `live`、`uptime`、**主题**按钮、**刷新**按钮）+ 视图区。
 
 **路由用 hash**：`#/overview` / `#/services` / `#/queues` / `#/stats` / `#/config` / `#/events`
 （无 hash 或未知 hash 回落 `#/overview`）—— 刷新页面停在当前视图，也可以直接收藏/分享带 hash 的地址。
 **主题**：顶栏「主题」按钮在深色 / 浅色之间切换，存在 `localStorage['arbiter.theme']`（缺省 dark）。
 
-6 个视图（导航项文字与 `index.html` 的 `data-view` 一一对应）：
+9 个视图（导航项文字与 `index.html` 的 `data-view` 一一对应）：
 
 | 视图 | hash | 放什么 |
 | --- | --- | --- |
@@ -217,15 +217,16 @@ curl.exe http://192.0.2.10:18099/api/health
 | **服务** | `#/services` | 「＋ 添加服务」按钮与向导（7 个模板，详见「服务管理（控制中台）」）、**后端进程**（折叠：base、健康灯、延迟、所需空闲显存、卸载方式、最近探活）、**后端服务器地址**（按 `backends` 配置逐组渲染，直接改 `label` / `base` / `ws` / `health_path` / `busy_path` / `free_path` / `unload_path`，保存即生效；`busy_fields` / `unload_body` / `free_body` 走 `config.json` 或 `PUT /api/config`）、**访问地址**（按类别逐条列出本机与局域网 URL） |
 | **队列** | `#/queues` | 队列面板（每类一行：等待数、最长等待、最近 10 次批大小）、嗅探日志（最近 20 条 `prompt_id -> 类别` 判定及依据 `port` / `sniff` / `sticky`；`detect.enabled=false` 时显示「已关闭」） |
 | **统计** | `#/stats` | 调用统计（按类别：总调用 / 成功 / 4xx / 5xx / 被拒 / 成功率 / 平均与最大延迟）、切换统计（总数、成功、失败、平均与最慢耗时，按类别方向与同/跨后端分解）、切换历史（时间、方向 `llm -> audio`、耗时、失败原因，标注「同后端」/「跨后端」）、清零统计 |
+| **显存** | `#/vram` | GPU 概览（型号 / 驱动 / 已用 / 空闲 / 总量 / 利用率 / 温度 / 风扇 / 功耗）+ 进程表（PID / 类型 / 进程 / 显存，来自 `nvidia-smi`）；Windows WDDM 下单进程显存为 N/A |
 | **配置** | `#/config` | 参数表单：类别级 `need_free_mib` / `max_inflight` / `max_queue` / `priority`、`idle_unload_s`（每个类别一个「空闲卸载 (s)」输入，0 = 关闭）、自动卸载 4 个开关 + 每类别覆盖（`auto_unload.enabled` / `switch_cross` / `switch_same` / `idle` 与 `categories.<类别>` 的 3 个场景覆盖）、四类超时与 `batch_min` / `batch_window_s` / `cooldown_s` / `starvation_s`，保存即写回 `config.json` |
 | **事件** | `#/events` | 事件流：SSE 实时推送切换 / 卸载 / 排队 / 批处理 / 嗅探 / 配置变更，可清空 |
 | **文档** | `#/docs` | 接入指南：GPU Arbiter 是什么（概念 + 关键特性）、它是怎么工作的（3 张内联 SVG 示意图：架构总览 / 一次跨后端切换 7 步 / 占用者状态机）、接入 agent（对照表 + curl / OpenAI SDK / 环境变量） |
 | **关于** | `#/about` | 项目与版本（`/api/health` 实时取）、运行时长、许可 MIT、联系方式与项目地址 |
 
-> 旧版「一页堆全部区块」已拆成上面 8 个视图；原有功能与 DOM id 全部保留（只是搬到对应视图里）。
+> 旧版「一页堆全部区块」已拆成上面 9 个视图；原有功能与 DOM id 全部保留（只是搬到对应视图里）。
 > 0 个服务时进页面会弹**引导层**（`#onboarding`）帮你建第一个服务；点「先看看控制台」或按 ESC 后记在 `localStorage['arbiter.onboarding.dismissed']`，不再自动弹。
 
-界面截图见 [`docs/screenshots/`](docs/screenshots/)（`01-overview` … `07-about`，对应 8 个视图中的 7 个）。
+界面截图见 [`docs/screenshots/`](docs/screenshots/)（`01-overview` … `07-about`，对应 9 个视图中的 7 个）。
 
 ### 统计口径
 
@@ -283,6 +284,7 @@ curl.exe http://192.0.2.10:18099/api/health
 | GET | `/api/stats` | 调用/切换累计统计（按类别，含派生平均值、成功率） |
 | POST | `/api/stats/reset` | 清零统计 |
 | GET | `/api/history?limit=` | 切换历史（`from` / `to` 是类别名，带 `kind` = cross / same） |
+| GET | `/api/vram` | 显存占用：`{ok, gpu, detail, processes, per_process_memory, ts}`；`detail` 来自 `nvidia-smi --query-gpu`（型号 / 驱动 / 已用 / 空闲 / 总量 / 利用率 / 温度 / 风扇 / 功耗），`processes` 是 `nvidia-smi` 进程表（PID / 类型 / 进程 / 显存）；Windows WDDM 下 `per_process_memory=false`（单进程显存 N/A） |
 | GET | `/api/metrics` | Prometheus 文本指标 |
 | GET | `/api/docs` | OpenAPI 交互文档 |
 

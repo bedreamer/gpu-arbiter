@@ -17,6 +17,7 @@
       <a class="nav__item" data-view="services" href="#/services">服务</a>
       <a class="nav__item" data-view="queues"   href="#/queues">队列</a>
       <a class="nav__item" data-view="stats"    href="#/stats">统计</a>
+      <a class="nav__item" data-view="vram" href="#/vram">显存</a>
       <a class="nav__item" data-view="config"   href="#/config">配置</a>
       <a class="nav__item" data-view="events"   href="#/events">事件</a>
       <a class="nav__item" data-view="docs" href="#/docs">文档</a>
@@ -240,6 +241,40 @@
             <table class="tbl">
               <thead><tr><th>时间</th><th>方向</th><th>类型</th><th>耗时</th><th>结果</th></tr></thead>
               <tbody id="history"><tr><td colspan="5" class="muted">暂无记录</td></tr></tbody>
+            </table>
+          </div>
+        </section>
+      </section>
+
+      <!-- ============================== 显存（nvidia-smi：整卡显存与进程占用） ============================== -->
+      <section class="view" id="view-vram" data-view="vram">
+        <section class="panel">
+          <header class="panel__head">
+            <h2>GPU 概览</h2>
+            <span class="muted" id="vram-ts">—</span>
+            <button class="btn btn--ghost btn--xs" id="btn-vram-refresh" type="button">刷新</button>
+          </header>
+          <div class="table-wrap">
+            <table class="tbl" id="vram-gpu-tbl">
+              <thead>
+                <tr><th>型号</th><th>驱动</th><th>显存已用</th><th>显存空闲</th><th>总量</th><th>利用率</th><th>温度</th><th>风扇</th><th>功耗</th></tr>
+              </thead>
+              <tbody id="vram-gpu-rows"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <section class="panel">
+          <header class="panel__head">
+            <h2>进程</h2>
+            <span class="muted" id="vram-proc-hint">—</span>
+          </header>
+          <div class="table-wrap">
+            <table class="tbl" id="vram-proc-tbl">
+              <thead>
+                <tr><th>PID</th><th>类型</th><th>进程</th><th>显存</th></tr>
+              </thead>
+              <tbody id="vram-proc-rows"></tbody>
             </table>
           </div>
         </section>
@@ -712,6 +747,7 @@ export OPENAI_BASE_URL=http://&lt;host&gt;:18080/v1</pre>
 <script src="/static/ui.js"></script>
 <script src="/static/tables.js"></script>
 <script src="/static/services.js"></script>
+<script src="/static/vram.js"></script>
 <script src="/static/onboarding.js"></script>
 </body>
 </html>

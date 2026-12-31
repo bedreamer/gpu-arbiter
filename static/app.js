@@ -998,7 +998,10 @@ $('#btn-reset-stats').addEventListener('click', async () => {
   if (r.ok) refresh();
 });
 
-$('#btn-refresh').addEventListener('click', () => { refresh(); loadConfig(); loadEndpoints(); });
+$('#btn-refresh').addEventListener('click', () => {
+  refresh(); loadConfig(); loadEndpoints();
+  if (typeof loadVram === 'function') loadVram();   // 显存视图（static/vram.js）也一起刷
+});
 $('#btn-probe').addEventListener('click', doProbe);
 $('#btn-clear').addEventListener('click', () => { $('#log').innerHTML = ''; });
 

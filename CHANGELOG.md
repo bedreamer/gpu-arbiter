@@ -1,5 +1,26 @@
 # Changelog
 
+## Unreleased — 2026-12-31（显存视图：nvidia-smi 进程占用）
+
+把 `nvidia-smi` 的显存占用做成控制台的新视图「显存」（`#/vram`），并新增 `GET /api/vram`。
+
+### 新增
+
+- **`GET /api/vram`**（`arbiter/api.py`）：返回 `{ok, gpu, detail, processes, per_process_memory, ts}`；
+  走 `asyncio.to_thread`（`nvidia-smi` 是阻塞子进程），不卡事件循环。
+  `detail` 来自 `nvidia-smi --query-gpu`（型号 / 驱动 / 已用 / 空闲 / 总量 / 利用率 / 温度 / 风扇 / 功耗），
+  `processes` 解析 `nvidia-smi -i <gpu>` 的 Processes 表（PID / 类型 `C` / `C+G` / `G` / 进程 / 显存）。
+- **`arbiter/vram.py`**：新增 `query_detail(gpu)` / `query_processes(gpu)` / `snapshot_all(gpu)`；
+  没有 nvidia-smi / 非 0 退出 / 解析失败返回 `None`（不抛异常），总超时 ≤ 8s。
+- **控制台新视图「显存」**（`#/vram`，侧边栏在「统计」之后，9 个导航项）：GPU 概览（型号 / 驱动 / 已用 / 空闲 / 总量 /
+  利用率 / 温度 / 风扇 / 功耗）+ 进程表（PID / 类型 / 进程 / 显存，来自 `nvidia-smi`）。
+
+### 注意
+
+- **Windows WDDM**：`nvidia-smi` 的每进程显存列是 `N/A`，此时 `per_process_memory=false`、`used_mib` 为 `null`，
+  进程表的「显存」列显示 N/A（总量 / 已用 / 空闲仍来自 `--query-gpu`，正常显示）。
+- 文档：README / README.en 的视图表与 HTTP API 表补「显存」行与 `/api/vram`。
+
 ## 1.7.0 — 2026-12-29（英文 README + 用途说明 + 控制面板整改）
 
 - **英文 README**：新增 `README.en.md`（与中文版结构逐项对齐：标题 47 / 代码块 44 / 表格行 214），

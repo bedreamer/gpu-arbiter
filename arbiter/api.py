@@ -35,7 +35,7 @@ from .detect import PromptSticky, classify, prompt_id_from_json
 from .netinfo import endpoints_payload
 from .security import Guard, extract_token
 from .stats import Stats
-from .vram import VramMonitor
+from .vram import VramMonitor, snapshot_all
 
 log = logging.getLogger("arbiter.api")
 
@@ -451,6 +451,7 @@ def create_admin_app(deps: Deps) -> FastAPI:
         html = html.replace("/static/services.js", f"/static/services.js?v={__version__}")
         html = html.replace("/static/tables.js", f"/static/tables.js?v={__version__}")
         html = html.replace("/static/onboarding.js", f"/static/onboarding.js?v={__version__}")
+        html = html.replace("/static/vram.js", f"/static/vram.js?v={__version__}")
         return HTMLResponse(html, headers={"Cache-Control": "no-cache"})
 
     @app.get("/api/endpoints")
@@ -477,6 +478,12 @@ def create_admin_app(deps: Deps) -> FastAPI:
             "detect": cfg.get("detect"),
         }
         return data
+
+    @app.get("/api/vram")
+    async def api_vram():  # noqa: ANN202
+        # nvidia-smi 是阻塞子进程（最长 8s）：丢到线程里跑，别卡住事件循环
+        gpu = int((cfg.get("gpu") or 0) if hasattr(cfg, "get") else 0)
+        return await asyncio.to_thread(snapshot_all, gpu)
 
     @app.get("/api/queues")
     async def queues():  # noqa: ANN202
