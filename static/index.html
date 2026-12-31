@@ -137,7 +137,7 @@
           <div class="table-wrap">
             <table class="tbl svc-table">
               <thead>
-                <tr><th>服务</th><th>显示名</th><th>后端地址</th><th>端口</th><th>优先级</th><th>需显存</th><th>状态</th><th>操作</th></tr>
+                <tr><th>服务</th><th>显示名</th><th>后端地址</th><th class="num">端口</th><th class="num">优先级</th><th class="num">需显存</th><th>状态</th><th>操作</th></tr>
               </thead>
               <tbody id="svc-rows"></tbody>
             </table>
@@ -149,7 +149,7 @@
           <div class="table-wrap">
             <table class="tbl">
               <thead>
-                <tr><th>后端</th><th>地址</th><th>健康</th><th>延迟</th><th>所需空闲</th><th>在途</th><th>模型</th><th>卸载方式</th><th>最近探活</th><th>最后使用</th></tr>
+                <tr><th>后端</th><th>地址</th><th>健康</th><th class="num">延迟</th><th class="num">所需空闲</th><th class="num">在途</th><th>模型</th><th>卸载方式</th><th>最近探活</th><th>最后使用</th></tr>
               </thead>
               <tbody id="backends"></tbody>
             </table>
@@ -257,7 +257,7 @@
           <div class="table-wrap">
             <table class="tbl" id="vram-gpu-tbl">
               <thead>
-                <tr><th>型号</th><th>驱动</th><th>显存已用</th><th>显存空闲</th><th>总量</th><th>利用率</th><th>温度</th><th>风扇</th><th>功耗</th></tr>
+                <tr><th>型号</th><th>驱动</th><th class="num">显存已用</th><th class="num">显存空闲</th><th class="num">总量</th><th class="num">利用率</th><th class="num">温度</th><th class="num">风扇</th><th class="num">功耗</th></tr>
               </thead>
               <tbody id="vram-gpu-rows"></tbody>
             </table>
@@ -272,7 +272,7 @@
           <div class="table-wrap">
             <table class="tbl" id="vram-proc-tbl">
               <thead>
-                <tr><th>PID</th><th>类型</th><th>进程</th><th>显存</th></tr>
+                <tr><th class="num">PID</th><th>类型</th><th>进程</th><th class="num">显存</th></tr>
               </thead>
               <tbody id="vram-proc-rows"></tbody>
             </table>
